@@ -69,3 +69,33 @@ pipeline {
         }
     }
 }
+stages {
+        stage('Checkout') {
+            steps {
+                echo 'Code checked out from SCM.'
+            }
+        }
+        
+        // --- NEW STAGE ADDED HERE ---
+        stage('Tool Setup') {
+            steps {
+                echo 'Installing Python security tools (Bandit)...'
+                // Jenkins container is based on Debian/Ubuntu, so we use apt and pip
+                sh 'apt-get update && apt-get install -y python3-pip'
+                sh 'pip install bandit'
+            }
+        }
+        // --- END NEW STAGE ---
+
+        // Static Analysis: Find common security flaws in source code
+        stage('Security Scan - Bandit (SAST)') {
+            steps {
+                script {
+                    echo 'Running SAST with Bandit...'
+                    sh 'bandit -r . -o bandit-report.txt || true' 
+                    archiveArtifacts artifacts: 'bandit-report.txt', onlyIfSuccessful: true
+                }
+            }
+        }
+
+        // ... rest of the stages remain the same ...
